@@ -16,10 +16,6 @@ class UserPreferences(BaseModel):
     prefer_buses: bool = False
     minimise_changes: bool = False
 
-class RouteRequest(BaseModel):
-    origin: str = Field(..., description="Starting location")
-    destination: str = Field(..., description="Ending location")
-    preferences: UserPreferences = Field(default_factory=UserPreferences)
 
 class RouteStep(BaseModel):
     mode: str  # tube, bus, walk

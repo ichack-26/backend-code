@@ -64,7 +64,7 @@ def parse_tfl_journey(
     def format_time(dt: Optional[str]) -> Optional[str]:
         if not dt:
             return None
-        return datetime.fromisoformat(dt).strftime("%H:%M")
+        return datetime.fromisoformat(dt.replace("Z", "+00:00")).strftime("%H:%M")
 
 
     legs = journey_data.get("legs", [])
@@ -236,7 +236,8 @@ async def plan_route(request: RouteRequest):
                 )
                 routes.append(route)
             except Exception as e:
-                logger.warning(f"Failed to parse journey {idx}: {e}")
+                logger.warning(f"Failed to parse journey {idx}")
+                raise
 
         if not routes:
             return RouteResponse(success=False, error="No valid routes parsed")
