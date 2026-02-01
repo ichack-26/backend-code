@@ -9,6 +9,7 @@ class SensoryLevel(str, Enum):
     MEDIUM = "Medium"
     HIGH = "High"
 
+
 class UserPreferences(BaseModel):
     avoid_crowds: bool = False
     avoid_noise: bool = False
@@ -17,19 +18,32 @@ class UserPreferences(BaseModel):
     minimise_changes: bool = False
 
 
+class Coordinate(BaseModel):
+    """A single lat/lng coordinate point."""
+    lat: float
+    lng: float
+
+
 class RouteStep(BaseModel):
-    mode: str  # tube, bus, walk
+    """A single leg/step of the journey."""
+    mode: str  # tube, bus, walking, dlr, etc.
     line: Optional[str] = None
     from_station: str
     to_station: str
     duration_minutes: int
     instructions: str
+    # Coordinates for this leg
+    path: List[Coordinate] = Field(default_factory=list, description="Coordinates for this leg")
+    departure_coords: Optional[Coordinate] = None
+    arrival_coords: Optional[Coordinate] = None
+
 
 class SensorySummary(BaseModel):
     crowding: dict  # {score, level, description}
     noise: dict
     heat: dict
     reliability: dict
+
 
 class Route(BaseModel):
     journey_id: str
@@ -42,6 +56,11 @@ class Route(BaseModel):
     recommended: bool = False
     suggested_departure_time: Optional[str] = None
     expected_arrival_time: Optional[str] = None
+    # Full route path for mapping
+    full_path: List[Coordinate] = Field(default_factory=list, description="Complete route coordinates for map display")
+    start_coords: Optional[Coordinate] = None
+    end_coords: Optional[Coordinate] = None
+
 
 class RouteResponse(BaseModel):
     success: bool
@@ -49,12 +68,11 @@ class RouteResponse(BaseModel):
     alternative_route: Optional[Route] = None
     error: Optional[str] = None
 
+
 class RouteRequest(BaseModel):
     origin: str
     destination: str
     preferences: UserPreferences = Field(default_factory=UserPreferences)
-
-    # NEW 👇
     travel_date: Optional[date] = Field(
         None, description="Date of travel (YYYY-MM-DD)"
     )

@@ -6,6 +6,30 @@
 
 BASE_URL="${1:-http://localhost:8000}"
 
+# Helper function to make requests and format output
+test_endpoint() {
+    local method=$1
+    local endpoint=$2
+    local data=$3
+    
+    if [ "$method" == "GET" ]; then
+        response=$(curl -s -w "\n%{http_code}" -X GET "$BASE_URL$endpoint" \
+            -H "Content-Type: application/json")
+    else
+        response=$(curl -s -w "\n%{http_code}" -X POST "$BASE_URL$endpoint" \
+            -H "Content-Type: application/json" \
+            -d "$data")
+    fi
+    
+    # Extract HTTP code (last line) and body (all lines except last)
+    http_code=$(echo "$response" | tail -n1)
+    body=$(echo "$response" | sed '$d')
+    
+    # Pretty print JSON
+    echo "$body" | jq '.' 2>/dev/null || echo "$body"
+    echo "Status: $http_code"
+}
+
 echo "🧪 Testing CalmRoute TfL API at $BASE_URL"
 echo "=========================================="
 
@@ -13,35 +37,26 @@ echo "=========================================="
 echo ""
 echo "📋 Test 1: Health Check"
 echo "------------------------"
-curl -X GET "$BASE_URL/health" \
-  -H "Content-Type: application/json" \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+test_endpoint "GET" "/health" ""
 
 # Test 2: Basic Route Request (Minimal)
 echo ""
 echo "📋 Test 2: Basic Route Request (No preferences, no time)"
 echo "--------------------------------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Kings Cross Station",
     "destination": "Liverpool Street Station",
     "preferences": {},
     "travel_date": null,
     "start_time": null,
     "arrive_by": false
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 # Test 3: Route with User Preferences
 echo ""
 echo "📋 Test 3: Route with User Preferences"
 echo "--------------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Victoria Station",
     "destination": "Camden Town",
     "preferences": {
@@ -54,17 +69,13 @@ curl -X POST "$BASE_URL/route" \
     "travel_date": null,
     "start_time": null,
     "arrive_by": false
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 # Test 4: Route with Specific Date and Time
 echo ""
 echo "📋 Test 4: Route with Specific Date and Departure Time"
 echo "------------------------------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Paddington",
     "destination": "London Bridge",
     "preferences": {
@@ -77,17 +88,13 @@ curl -X POST "$BASE_URL/route" \
     "travel_date": "2026-02-01",
     "start_time": "09:00:00",
     "arrive_by": false
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 # Test 5: Route with Arrival Time
 echo ""
 echo "📋 Test 5: Route with Arrival Time (arrive_by: true)"
 echo "----------------------------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Heathrow Terminal 5",
     "destination": "Waterloo Station",
     "preferences": {
@@ -100,17 +107,13 @@ curl -X POST "$BASE_URL/route" \
     "travel_date": "2026-02-01",
     "start_time": "18:00:00",
     "arrive_by": true
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 # Test 6: Route with Bus Preference
 echo ""
 echo "📋 Test 6: Route with Bus Preference"
 echo "------------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Oxford Circus",
     "destination": "Piccadilly Circus",
     "preferences": {
@@ -123,17 +126,13 @@ curl -X POST "$BASE_URL/route" \
     "travel_date": null,
     "start_time": null,
     "arrive_by": false
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 # Test 7: All Preferences Enabled
 echo ""
 echo "📋 Test 7: All Preferences Enabled"
 echo "----------------------------------"
-curl -X POST "$BASE_URL/route" \
-  -H "Content-Type: application/json" \
-  -d '{
+test_endpoint "POST" "/route" '{
     "origin": "Stratford",
     "destination": "Westminster",
     "preferences": {
@@ -146,9 +145,7 @@ curl -X POST "$BASE_URL/route" \
     "travel_date": "2026-02-03",
     "start_time": "08:30:00",
     "arrive_by": false
-  }' \
-  -w "\nStatus: %{http_code}\n" \
-  -s | jq '.'
+  }'
 
 echo ""
 echo "✅ All tests completed!"
